@@ -14,7 +14,7 @@ const About: React.FC = () => {
   const handleResumeDownload = () => {
     // Your actual S3 bucket URL
     const resumeUrl =
-      "https://victorportfoliowebsite.s3.us-east-2.amazonaws.com/VictorDelRioFoces_ProResume_2025.pdf";
+      "https://victorportfoliowebsite.s3.us-east-2.amazonaws.com/Victor-Del-Rio-Foces_Resume_2026.pdf";
 
     // Open resume in new tab
     window.open(resumeUrl, "_blank");
