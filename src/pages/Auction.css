@@ -104,7 +104,9 @@
   border-radius: .4rem;
   font: inherit;
 }
-.auction-form .auction-checkbox { display: flex; align-items: center; }
+.auction-page .auction-checkbox { display: flex; align-items: center; gap: .5rem; }
+.auction-actions .auction-checkbox { flex-basis: 100%; }
+.auction-panel > button + .auction-form { margin-top: .75rem; }
 .auction-catalogue { display: grid; gap: .4rem; list-style: none; padding: 0; margin: .65rem 0 0; }
 .auction-catalogue button {
   display: flex;

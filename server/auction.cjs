@@ -107,7 +107,9 @@ function publicState(state, lots, id, now) {
   const round = state.round;
   const online = onlineBidders(state, now);
   return {
-    lots, mode: state.mode, session: session ? { name: session.name, admin: session.admin } : null, results: state.results,
+    lots, mode: state.mode, saleVersion: state.saleVersion ?? 0,
+    showFinishedReset: state.showFinishedReset ?? true,
+    session: session ? { name: session.name, admin: session.admin } : null, results: state.results,
     online: online.length,
     round: round && {
       itemId: round.itemId, startingPrice: round.startingPrice, amount: round.amount,
@@ -121,9 +123,21 @@ function publicState(state, lots, id, now) {
 function mutations(next, body, id, lots, now) {
   const session = activeSession(next, id);
   if (!session) reject('Join the auction first.', 401);
+  if ((body.saleVersion ?? 0) !== (next.saleVersion ?? 0)) {
+    reject('The auction was reset. Refresh the lot and try again.', 409);
+  }
   const round = next.round;
   if (session.admin) {
-    if (body.action === 'open' && next.mode === 'preview' && lots.length) {
+    if (body.action === 'setResetVisibility' && typeof body.visible === 'boolean') {
+      next.showFinishedReset = body.visible;
+    } else if (body.action === 'reset' && next.mode !== 'preview') {
+      next.mode = 'preview';
+      next.saleVersion = (next.saleVersion ?? 0) + 1;
+      next.lotIds = [];
+      next.index = 0;
+      next.round = null;
+      next.results = {};
+    } else if (body.action === 'open' && next.mode === 'preview' && lots.length) {
       next.lotIds = lots.map(item => item.id);
       next.mode = 'live';
       next.round = openRound(lots[0]);
