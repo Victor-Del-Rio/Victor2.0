@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 import About from "./pages/About";
 import Projects from "./pages/Projects";
 import Contact from "./pages/Contact";
+import Auction from "./pages/Auction";
 
 // Create MUI theme
 const theme = createTheme({
@@ -55,6 +56,7 @@ const App: React.FC = () => {
               <Route path="/about" element={<About />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/auction" element={<Auction />} />
             </Routes>
           </Box>
           <Footer />

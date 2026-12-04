@@ -34,6 +34,7 @@ const NavBar: React.FC = () => {
     { label: "About", path: "/about" },
     { label: "Projects", path: "/projects" },
     { label: "Contact", path: "/contact" },
+    { label: "Auction", path: "/auction" },
   ];
 
   return (
