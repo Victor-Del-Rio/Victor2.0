@@ -25,6 +25,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
+    "auction": "npm run build && node server/auction.cjs",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"

@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Durable auction state and branch-specific runtime access for Victor2.0 on Amplify.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+Resources:
+  AuctionTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Preserves bids, bidder sessions and results across Amplify instances.
+        must: Each branch uses its own partition key.
+    Properties:
+      TableName: !Ref AWS::StackName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+  ProductionPassword:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Holds the production auctioneer password outside the website build.
+        must: Only the production runtime role can read this secret.
+    Properties:
+      Name: !Sub '${AWS::StackName}/auctioneer'
+      GenerateSecretString:
+        PasswordLength: 28
+        ExcludePunctuation: true
+  PreviewPassword:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Allows test sign-in without sharing the production password.
+        must: Preview and production use different secrets.
+    Properties:
+      Name: !Sub '${AWS::StackName}/preview-auctioneer'
+      GenerateSecretString:
+        PasswordLength: 28
+        ExcludePunctuation: true
+  ProductionComputeRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Lets Amplify run the production auction on main.
+        must: Attach this role only to the main branch on the authorized Amplify app.
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: amplify.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AuctionRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt AuctionTable.Arn
+                Condition:
+                  'ForAllValues:StringEquals':
+                    'dynamodb:LeadingKeys': [main]
+                  'Null':
+                    'dynamodb:LeadingKeys': 'false'
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ProductionPassword
+  PreviewComputeRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Lets Amplify run the auction on the preview branch.
+        must: Attach this role only to auction-preview on the authorized Amplify app.
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: amplify.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AuctionRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt AuctionTable.Arn
+                Condition:
+                  'ForAllValues:StringEquals':
+                    'dynamodb:LeadingKeys': [auction-preview]
+                  'Null':
+                    'dynamodb:LeadingKeys': 'false'
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref PreviewPassword
+Outputs:
+  ProductionComputeRoleArn:
+    Value: !GetAtt ProductionComputeRole.Arn
+  PreviewComputeRoleArn:
+    Value: !GetAtt PreviewComputeRole.Arn
