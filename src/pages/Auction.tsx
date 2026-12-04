@@ -8,6 +8,7 @@ type AuctionState = {
   session: { name: string; admin: boolean } | null;
   online: number;
   saleVersion?: number;
+  showFinishedReset?: boolean;
   results: Record<string, { winner: string | null; amount: number | null }>;
   round: { itemId: string; startingPrice: number; amount: number | null; leader: string | null;
     leading: boolean; revision: number; skipped: boolean; skipCount: number } | null;
@@ -91,6 +92,8 @@ export default function Auction() {
     void submit("join", admin ? { name, password } : { name });
   }
 
+  const finished = state?.mode === "finished";
+  const showFinishedReset = finished && state?.showFinishedReset !== false;
   const round = state?.round;
   const active = state?.lots.find(lot => lot.id === round?.itemId);
   const lot = state?.lots.find(item => item.id === selected) ?? active ?? state?.lots[0];
@@ -99,6 +102,11 @@ export default function Auction() {
   const action = (name: string, increment?: number) => submit("action", {
     action: name, increment, itemId: round?.itemId, revision: round?.revision, saleVersion: state?.saleVersion ?? 0,
   });
+
+  function signInAsAuctioneer() {
+    setAdmin(true);
+    if (state?.session && !state.session.admin) void submit("leave", {});
+  }
 
   function resetAuction() {
     if (window.confirm("Reset the auction and clear all bids and results?")) {
@@ -142,6 +150,8 @@ export default function Auction() {
       <aside className="auction-sidebar">
         <section className="auction-panel">
           <h2>{state.session?.admin ? "Auctioneer controls" : "Bidding room"}</h2>
+          {showFinishedReset && <button type="button" disabled={busy || offline}
+            onClick={state.session?.admin ? resetAuction : signInAsAuctioneer}>Reset auction</button>}
           {state.session ? <>
             <p>Joined as <strong>{state.session.name}</strong></p>
             <button type="button" className="auction-secondary" disabled={busy || offline}
@@ -151,14 +161,21 @@ export default function Auction() {
               {state.mode === "live" && <button disabled={busy || offline} onClick={() => void action("pause")}>Pause bidding</button>}
               {state.mode === "paused" && <button disabled={busy || offline} onClick={() => void action("resume")}>Resume bidding</button>}
               {round && <button className="auction-secondary" disabled={busy || offline} onClick={() => void action("next")}>Close current lot</button>}
-              {state.mode !== "preview" && <button type="button" className="auction-secondary" disabled={busy || offline} onClick={resetAuction}>Reset auction</button>}
+              {state.mode !== "preview" && !showFinishedReset && <button type="button" className="auction-secondary" disabled={busy || offline} onClick={resetAuction}>Reset auction</button>}
+              <label className="auction-checkbox">
+                <input type="checkbox" role="switch" checked={state.showFinishedReset !== false} disabled={busy || offline}
+                  onChange={event => void submit("action", {
+                    action: "setResetVisibility", visible: event.target.checked, saleVersion: state.saleVersion ?? 0,
+                  })} /> Show reset button after auction
+              </label>
             </div>}
-          </> : state.mode !== "finished" && <form className="auction-form" onSubmit={join}>
-            <label>Display name<input required maxLength={40} value={name} onChange={event => setName(event.target.value)} /></label>
-            <label className="auction-checkbox"><input type="checkbox" checked={admin} onChange={event => setAdmin(event.target.checked)} /> I’m the auctioneer</label>
+          </> : (!finished || admin) ? <form className="auction-form" onSubmit={join}>
+            <label>Display name<input required autoFocus={finished && admin} maxLength={40} value={name} onChange={event => setName(event.target.value)} /></label>
+            {!finished && <label className="auction-checkbox"><input type="checkbox" checked={admin} onChange={event => setAdmin(event.target.checked)} /> I’m the auctioneer</label>}
             {admin && <label>Auctioneer password<input required type="password" value={password} onChange={event => setPassword(event.target.value)} /></label>}
             <button disabled={busy || offline}>{admin ? "Sign in" : "Join auction"}</button>
-          </form>}
+          </form> : !showFinishedReset && <button type="button" className="auction-secondary"
+            disabled={busy || offline} onClick={signInAsAuctioneer}>Auctioneer sign-in</button>}
         </section>
         <section className="auction-panel">
           <h2>Catalogue <small>{state.lots.length}</small></h2>

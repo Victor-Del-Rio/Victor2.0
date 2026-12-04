@@ -107,7 +107,9 @@ function publicState(state, lots, id, now) {
   const round = state.round;
   const online = onlineBidders(state, now);
   return {
-    lots, mode: state.mode, saleVersion: state.saleVersion ?? 0, session: session ? { name: session.name, admin: session.admin } : null, results: state.results,
+    lots, mode: state.mode, saleVersion: state.saleVersion ?? 0,
+    showFinishedReset: state.showFinishedReset ?? true,
+    session: session ? { name: session.name, admin: session.admin } : null, results: state.results,
     online: online.length,
     round: round && {
       itemId: round.itemId, startingPrice: round.startingPrice, amount: round.amount,
@@ -126,7 +128,9 @@ function mutations(next, body, id, lots, now) {
   }
   const round = next.round;
   if (session.admin) {
-    if (body.action === 'reset' && next.mode !== 'preview') {
+    if (body.action === 'setResetVisibility' && typeof body.visible === 'boolean') {
+      next.showFinishedReset = body.visible;
+    } else if (body.action === 'reset' && next.mode !== 'preview') {
       next.mode = 'preview';
       next.saleVersion = (next.saleVersion ?? 0) + 1;
       next.lotIds = [];
