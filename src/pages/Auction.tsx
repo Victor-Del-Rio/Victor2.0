@@ -7,6 +7,7 @@ type AuctionState = {
   mode: "preview" | "live" | "paused" | "finished";
   session: { name: string; admin: boolean } | null;
   online: number;
+  saleVersion?: number;
   results: Record<string, { winner: string | null; amount: number | null }>;
   round: { itemId: string; startingPrice: number; amount: number | null; leader: string | null;
     leading: boolean; revision: number; skipped: boolean; skipCount: number } | null;
@@ -96,8 +97,15 @@ export default function Auction() {
   const current = round && lot?.id === round.itemId ? round : null;
   const result = lot ? state?.results[lot.id] : undefined;
   const action = (name: string, increment?: number) => submit("action", {
-    action: name, increment, itemId: round?.itemId, revision: round?.revision,
+    action: name, increment, itemId: round?.itemId, revision: round?.revision, saleVersion: state?.saleVersion ?? 0,
   });
+
+  function resetAuction() {
+    if (window.confirm("Reset the auction and clear all bids and results?")) {
+      setSelected(undefined);
+      void action("reset");
+    }
+  }
 
   return <div className="auction-page">
     <header className="auction-header">
@@ -143,6 +151,7 @@ export default function Auction() {
               {state.mode === "live" && <button disabled={busy || offline} onClick={() => void action("pause")}>Pause bidding</button>}
               {state.mode === "paused" && <button disabled={busy || offline} onClick={() => void action("resume")}>Resume bidding</button>}
               {round && <button className="auction-secondary" disabled={busy || offline} onClick={() => void action("next")}>Close current lot</button>}
+              {state.mode !== "preview" && <button type="button" className="auction-secondary" disabled={busy || offline} onClick={resetAuction}>Reset auction</button>}
             </div>}
           </> : state.mode !== "finished" && <form className="auction-form" onSubmit={join}>
             <label>Display name<input required maxLength={40} value={name} onChange={event => setName(event.target.value)} /></label>

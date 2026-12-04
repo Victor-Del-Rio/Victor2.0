@@ -228,7 +228,7 @@ Each folder can include an `item.json` file with a title, a whole-dollar startin
 
 Visitors can browse the catalogue before the sale. Open bidding from the auctioneer controls. The opening bid is the starting price plus the selected increment. Subsequent bids add the selected increment to the current bid. A new high bid clears skips. When every connected bidder skips the current price, the lot closes and the next one opens. Sessions count as connected when they have checked in within 30 seconds. You can also pause bidding or close the current lot manually. Any high bidder wins when a lot closes.
 
-Finalize the list of lots before opening bidding. The server saves sessions, bids, and results in the ignored `.auction-state.json` file. To start a fresh sale, stop the server and move that file to a backup location before restarting.
+Finalize the list of lots before opening bidding. The server saves sessions, bids, and results in the ignored `.auction-state.json` file. Use **Reset auction** in the auctioneer controls during or after a sale to clear bids and results and return to locked preview. Your photos, prices, and joined sessions are kept.
 
 The local server binds to localhost by default. Serving the auction to friends on the personal domain requires hosting the Node server with HTTPS and persistent storage for the state file. Use a single server process for each sale.
 
